@@ -15,7 +15,11 @@
 
 package quickfix
 
-import "github.com/quickfixgo/quickfix/internal"
+import (
+	"bytes"
+
+	"github.com/quickfixgo/quickfix/internal"
+)
 
 type resendState struct {
 	loggedOn
@@ -41,10 +45,16 @@ func (s resendState) Timeout(session *session, event internal.Event) (nextState 
 }
 
 func (s resendState) FixMsgIn(session *session, msg *Message) (nextState sessionState) {
+	expectedBefore := session.store.NextTargetMsgSeqNum()
 	nextState = inSession{}.FixMsgIn(session, msg)
 
 	if !nextState.IsLoggedOn() {
 		return
+	}
+
+	if sequenceResetWithoutAdvance(session, msg, nextState, expectedBefore) {
+		session.log.OnEventf("SequenceReset left expected number at %v, ending resend and dropping %v stashed messages", expectedBefore, len(s.messageStash))
+		return inSession{}
 	}
 
 	if s.currentResendRangeEnd != 0 && s.currentResendRangeEnd < session.store.NextTargetMsgSeqNum() {
@@ -92,4 +102,36 @@ func (s resendState) FixMsgIn(session *session, msg *Message) (nextState session
 	}
 
 	return
+}
+
+// sequenceResetWithoutAdvance reports whether msg is a SequenceReset that was accepted in sequence
+// and left the expected number where it was. That is the counterparty saying it has nothing in the
+// range we asked for, so the resend is over and anything stashed belongs to a numbering it has
+// abandoned.
+//
+// How that happens: a scheduled reset (ResetSeqTime) sets our expected number to 1 while the
+// counterparty still has a burst in flight numbered in the old sequence. The burst arrives as too
+// high, we send a ResendRequest and stash it, and the counterparty, by then reset itself, answers
+// with a gap fill from 1 to 1. Without this check resendRangeEnd, taken from the old numbering,
+// keeps the session in resend state until the counterparty's new numbering climbs back to the
+// stashed numbers. The stale burst is then replayed, the live messages behind it are rejected as
+// too low, and the session is logged out.
+func sequenceResetWithoutAdvance(session *session, msg *Message, nextState sessionState, expectedBefore int) bool {
+	if _, accepted := nextState.(inSession); !accepted {
+		return false
+	}
+
+	msgType, err := msg.Header.GetBytes(tagMsgType)
+	if err != nil || !bytes.Equal(msgType, msgTypeSequenceReset) {
+		return false
+	}
+
+	// A duplicate numbered below the expected number is ignored rather than accepted, and says
+	// nothing about where the counterparty's sequence stands now.
+	seqNum, err := msg.Header.GetInt(tagMsgSeqNum)
+	if err != nil || seqNum < expectedBefore {
+		return false
+	}
+
+	return session.store.NextTargetMsgSeqNum() <= expectedBefore
 }

@@ -219,3 +219,100 @@ func (s *resendStateTestSuite) TestFixMsgResendWithOldSendingTime() {
 	s.State(resendState{})
 	s.NextTargetMsgSeqNum(1)
 }
+
+// stashStragglers puts the session in resend state holding messages 10, 11 and 12, the way a
+// burst still numbered in the old sequence lands right after a sequence reset.
+func (s *resendStateTestSuite) stashStragglers() {
+	s.session.State = inSession{}
+	s.MessageFactory.SetNextSeqNum(10)
+	s.MockApp.On("ToAdmin")
+
+	for i := 0; i < 3; i++ {
+		s.fixMsgIn(s.session, s.NewOrderSingle())
+	}
+
+	s.State(resendState{})
+	s.NextTargetMsgSeqNum(1)
+	s.Len(s.session.State.(resendState).messageStash, 3)
+}
+
+// TestFixMsgInGapFillWithoutAdvanceEndsResend covers a counterparty that reset its sequence while a
+// burst was in flight. The burst is stashed as too high, and the gap fill answering our
+// ResendRequest leaves the expected number at 1. The stash must be dropped, or it is replayed when
+// the new numbering reaches 10 and the live messages are rejected as too low.
+func (s *resendStateTestSuite) TestFixMsgInGapFillWithoutAdvanceEndsResend() {
+	s.stashStragglers()
+
+	s.MessageFactory.SetNextSeqNum(1)
+	s.MockApp.On("FromAdmin").Return(nil)
+	gapFill := s.SequenceReset(1)
+	gapFill.Body.SetField(tagGapFillFlag, FIXBoolean(true))
+	s.fixMsgIn(s.session, gapFill)
+
+	s.State(inSession{})
+	s.NextTargetMsgSeqNum(1)
+
+	// The new numbering climbs through the stashed numbers with every message delivered and no logout.
+	s.MessageFactory.SetNextSeqNum(1)
+	s.MockApp.On("FromApp").Return(nil)
+	for i := 1; i <= 12; i++ {
+		s.fixMsgIn(s.session, s.NewOrderSingle())
+	}
+
+	s.MockApp.AssertNumberOfCalls(s.T(), "FromApp", 12)
+	s.State(inSession{})
+	s.NextTargetMsgSeqNum(13)
+}
+
+// TestFixMsgInSequenceResetWithoutAdvanceEndsResend is the same reset signalled in reset mode
+// rather than as a gap fill.
+func (s *resendStateTestSuite) TestFixMsgInSequenceResetWithoutAdvanceEndsResend() {
+	s.stashStragglers()
+
+	s.MessageFactory.SetNextSeqNum(1)
+	s.MockApp.On("FromAdmin").Return(nil)
+	s.fixMsgIn(s.session, s.SequenceReset(1))
+
+	s.State(inSession{})
+	s.NextTargetMsgSeqNum(1)
+}
+
+// TestFixMsgInGapFillToStashReplaysStash pins the legitimate path: a gap fill that advances the
+// expected number up to the stashed messages still ends with them replayed.
+func (s *resendStateTestSuite) TestFixMsgInGapFillToStashReplaysStash() {
+	s.stashStragglers()
+
+	s.MessageFactory.SetNextSeqNum(1)
+	s.MockApp.On("FromAdmin").Return(nil)
+	s.MockApp.On("FromApp").Return(nil)
+	gapFill := s.SequenceReset(10)
+	gapFill.Body.SetField(tagGapFillFlag, FIXBoolean(true))
+	s.fixMsgIn(s.session, gapFill)
+
+	s.MockApp.AssertNumberOfCalls(s.T(), "FromApp", 3)
+	s.State(inSession{})
+	s.NextTargetMsgSeqNum(13)
+}
+
+// TestFixMsgInDuplicateGapFillKeepsResend pins that an ignored duplicate, which also leaves the
+// expected number alone, does not end the resend.
+func (s *resendStateTestSuite) TestFixMsgInDuplicateGapFillKeepsResend() {
+	s.stashStragglers()
+
+	s.MessageFactory.SetNextSeqNum(1)
+	s.MockApp.On("FromApp").Return(nil)
+	s.fixMsgIn(s.session, s.NewOrderSingle())
+	s.fixMsgIn(s.session, s.NewOrderSingle())
+	s.NextTargetMsgSeqNum(3)
+
+	s.MessageFactory.SetNextSeqNum(1)
+	duplicate := s.SequenceReset(3)
+	duplicate.Body.SetField(tagGapFillFlag, FIXBoolean(true))
+	duplicate.Header.SetField(tagPossDupFlag, FIXBoolean(true))
+	duplicate.Header.SetField(tagOrigSendingTime, FIXUTCTimestamp{Time: time.Now().Add(-time.Second)})
+	s.fixMsgIn(s.session, duplicate)
+
+	s.State(resendState{})
+	s.NextTargetMsgSeqNum(3)
+	s.Len(s.session.State.(resendState).messageStash, 3)
+}
