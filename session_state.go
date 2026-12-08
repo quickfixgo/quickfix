@@ -173,6 +173,12 @@ func (sm *stateMachine) CheckResetTime(session *session, now time.Time) {
 	// If we have crossed the reset time boundary in between checks or we are at the reset time, we send the reset
 	if session.lastCheckedResetSeqTime.Before(resetSeqTimeToday) && !now.Before(resetSeqTimeToday) {
 		session.sendLogonInReplyTo(true, nil)
+		// A resend in progress was requested against the numbering this reset abandons, so its stash
+		// and range end can only replay stale messages later. Drop it.
+		if _, inResend := sm.State.(resendState); inResend {
+			session.log.OnEvent("Sequence reset time reached during resend, dropping resend state")
+			sm.setState(session, inSession{})
+		}
 	}
 
 	// Update the last checked reset seq time to now

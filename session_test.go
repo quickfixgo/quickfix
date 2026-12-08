@@ -1326,3 +1326,22 @@ func (s *SessionSuite) TestSeqNumResetTime_NanoSeconds() {
 	s.NextSenderMsgSeqNum(2)
 	s.NextTargetMsgSeqNum(1)
 }
+
+func (s *SessionSuite) TestSeqNumResetTimeDropsResendState() {
+	before := time.Now().UTC()
+	resetTime := before.Add(time.Second)
+	after := resetTime.Add(time.Second)
+	s.session.ResetSeqTime = resetTime
+	s.session.EnableResetSeqTime = true
+	s.session.lastCheckedResetSeqTime = before
+	// A resend in progress at the reset holds messages numbered in the sequence being abandoned.
+	s.session.State = resendState{messageStash: map[int]*Message{10: s.NewOrderSingle()}, resendRangeEnd: 9}
+
+	s.MockApp.On("ToAdmin")
+	s.session.CheckResetTime(s.session, after)
+
+	s.State(inSession{})
+	s.NextTargetMsgSeqNum(1)
+	s.LastToAdminMessageSent()
+	s.MessageType(string(msgTypeLogon), s.MockApp.lastToAdmin)
+}
