@@ -92,7 +92,7 @@ func (sm *stateMachine) Incoming(session *session, m fixIn) {
 	session.log.OnIncoming(m.bytes.Bytes())
 
 	msg := NewMessage()
-	if err := ParseMessageWithDataDictionary(msg, m.bytes, session.transportDataDictionary, session.appDataDictionary); err != nil {
+	if err := parseIncoming(session, msg, m); err != nil {
 		session.log.OnEventf("Msg Parse Error: %v, %q", err.Error(), m.bytes)
 	} else {
 		msg.ReceiveTime = m.receiveTime
@@ -100,6 +100,16 @@ func (sm *stateMachine) Incoming(session *session, m fixIn) {
 	}
 
 	session.peerTimer.Reset(time.Duration(float64(1.2) * float64(session.HeartBtInt)))
+}
+
+func parseIncoming(session *session, msg *Message, m fixIn) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("recovered from panic: %v", r)
+		}
+	}()
+
+	return ParseMessageWithDataDictionary(msg, m.bytes, session.transportDataDictionary, session.appDataDictionary)
 }
 
 func (sm *stateMachine) fixMsgIn(session *session, m *Message) {

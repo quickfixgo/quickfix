@@ -19,6 +19,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWriteLoop(t *testing.T) {
@@ -69,5 +70,36 @@ func TestReadLoop(t *testing.T) {
 		if msg.bytes.String() != test.expectedMsg {
 			t.Errorf("Expected %v got %v", test.expectedMsg, msg.bytes.String())
 		}
+	}
+}
+
+type panicReader struct{}
+
+func (panicReader) Read([]byte) (int, error) {
+	panic("read panic")
+}
+
+func TestReadLoopRecoversParserPanic(t *testing.T) {
+	msgIn := make(chan fixIn)
+	returned := make(chan struct{})
+
+	parser := newParser(panicReader{})
+	go func() {
+		readLoop(parser, msgIn, nullLog{})
+		// Not deferred: msgIn is closed even while a panic unwinds, so only a
+		// normal return shows that readLoop recovered.
+		close(returned)
+	}()
+
+	select {
+	case <-returned:
+	case <-time.After(5 * time.Second):
+		t.Fatal("readLoop did not return")
+	}
+
+	select {
+	case <-msgIn:
+	default:
+		t.Error("Channel was not closed")
 	}
 }
