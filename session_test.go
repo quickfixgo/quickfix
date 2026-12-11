@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/quickfixgo/quickfix/datadictionary"
 	"github.com/quickfixgo/quickfix/internal"
 
 	"github.com/stretchr/testify/require"
@@ -542,6 +543,21 @@ func (s *SessionSuite) TestIncomingNotInSessionTime() {
 		s.MockApp.AssertExpectations(s.T())
 		s.State(notSessionTime{})
 	}
+}
+
+func (s *SessionSuite) TestIncomingRecoversParsePanic() {
+	s.session.State = logonState{}
+	// A dictionary without a header definition makes the parser panic.
+	s.session.transportDataDictionary = &datadictionary.DataDictionary{}
+	msgBytes := s.NewOrderSingle().build()
+
+	s.NotPanics(func() {
+		s.session.Incoming(s.session, fixIn{bytes: bytes.NewBuffer(msgBytes)})
+	})
+
+	s.MockApp.AssertExpectations(s.T())
+	s.State(logonState{})
+	s.NextTargetMsgSeqNum(1)
 }
 
 func (s *SessionSuite) TestSendAppMessagesNotInSessionTime() {
