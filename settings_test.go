@@ -327,6 +327,17 @@ TargetCompID=TARGET`))
 	assert.Equal(t, `root:root@/quickfix?parseTime=true&loc=UTC`, val)
 }
 
+func TestSettings_ParseSettings_SettingBeforeDefaultSection(t *testing.T) {
+	_, err := ParseSettings(strings.NewReader(`ConnectionType=initiator
+[DEFAULT]
+SenderCompID=TW
+
+[SESSION]
+BeginString=FIX.4.2
+TargetCompID=TARGET`))
+	require.Error(t, err)
+}
+
 func TestSettings_SessionIDFromSessionSettings(t *testing.T) {
 	var testCases = []struct {
 		globalBeginString   string

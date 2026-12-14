@@ -125,6 +125,9 @@ func ParseSettings(reader io.Reader) (*Settings, error) {
 			settings = NewSessionSettings()
 
 		case settingRegEx.MatchString(line):
+			if settings == nil {
+				return nil, fmt.Errorf("error parsing line %v", lineNumber)
+			}
 			parts := settingRegEx.FindStringSubmatch(line)
 			settings.Set(parts[1], parts[2])
 
