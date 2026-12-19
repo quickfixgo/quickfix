@@ -793,7 +793,7 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 			switch {
 			default:
 				reply.Body.SetField(tagSessionRejectReason, FIXInt(rej.RejectReason()))
-			case rej.RejectReason() > rejectReasonInvalidMsgType && s.sessionID.BeginString == BeginStringFIX42:
+			case rej.RejectReason() > RejectReasonInvalidMsgType && s.sessionID.BeginString == BeginStringFIX42:
 				// Fix42 knows up to invalid msg type.
 			}
 

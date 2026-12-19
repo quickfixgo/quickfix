@@ -120,18 +120,18 @@ func (s *SessionSuite) TestCheckCorrectCompID() {
 		returnsError bool
 		rejectReason int
 	}{
-		{returnsError: true, rejectReason: rejectReasonRequiredTagMissing},
+		{returnsError: true, rejectReason: RejectReasonRequiredTagMissing},
 		{senderCompID: newFIXString("TAR"),
 			returnsError: true,
-			rejectReason: rejectReasonRequiredTagMissing},
+			rejectReason: RejectReasonRequiredTagMissing},
 		{senderCompID: newFIXString("TAR"),
 			targetCompID: newFIXString("JCD"),
 			returnsError: true,
-			rejectReason: rejectReasonCompIDProblem},
+			rejectReason: RejectReasonCompIDProblem},
 		{senderCompID: newFIXString("JCD"),
 			targetCompID: newFIXString("SND"),
 			returnsError: true,
-			rejectReason: rejectReasonCompIDProblem},
+			rejectReason: RejectReasonCompIDProblem},
 		{senderCompID: newFIXString("TAR"),
 			targetCompID: newFIXString("SND"),
 			returnsError: false},
@@ -178,7 +178,7 @@ func (s *SessionSuite) TestCheckTargetTooHigh() {
 
 	err := s.session.checkTargetTooHigh(msg)
 	s.Require().NotNil(err, "missing sequence number should return error")
-	s.Equal(rejectReasonRequiredTagMissing, err.RejectReason())
+	s.Equal(RejectReasonRequiredTagMissing, err.RejectReason())
 
 	msg.Header.SetField(tagMsgSeqNum, FIXInt(47))
 	err = s.session.checkTargetTooHigh(msg)
@@ -196,21 +196,21 @@ func (s *SessionSuite) TestCheckSendingTime() {
 
 	err := s.session.checkSendingTime(msg)
 	s.Require().NotNil(err, "sending time is a required field")
-	s.Equal(rejectReasonRequiredTagMissing, err.RejectReason())
+	s.Equal(RejectReasonRequiredTagMissing, err.RejectReason())
 
 	sendingTime := time.Now().Add(time.Duration(-200) * time.Second)
 	msg.Header.SetField(tagSendingTime, FIXUTCTimestamp{Time: sendingTime})
 
 	err = s.session.checkSendingTime(msg)
 	s.Require().NotNil(err, "sending time too late should give error")
-	s.Equal(rejectReasonSendingTimeAccuracyProblem, err.RejectReason())
+	s.Equal(RejectReasonSendingTimeAccuracyProblem, err.RejectReason())
 
 	sendingTime = time.Now().Add(time.Duration(200) * time.Second)
 	msg.Header.SetField(tagSendingTime, FIXUTCTimestamp{Time: sendingTime})
 
 	err = s.session.checkSendingTime(msg)
 	s.Require().NotNil(err, "future sending time should give error")
-	s.Equal(rejectReasonSendingTimeAccuracyProblem, err.RejectReason())
+	s.Equal(RejectReasonSendingTimeAccuracyProblem, err.RejectReason())
 
 	sendingTime = time.Now()
 	msg.Header.SetField(tagSendingTime, FIXUTCTimestamp{Time: sendingTime})
@@ -230,7 +230,7 @@ func (s *SessionSuite) TestCheckTargetTooLow() {
 
 	err := s.session.checkTargetTooLow(msg)
 	s.Require().NotNil(err, "sequence number is required")
-	s.Equal(rejectReasonRequiredTagMissing, err.RejectReason())
+	s.Equal(RejectReasonRequiredTagMissing, err.RejectReason())
 
 	// Too low.
 	msg.Header.SetField(tagMsgSeqNum, FIXInt(43))

@@ -518,26 +518,26 @@ func (s *InSessionTestSuite) TestDoRejectTextFIX44() {
 	}{
 		{
 			name:      "session reject, empty text, with ref tag",
-			rej:       NewMessageRejectError("", rejectReasonRequiredTagMissing, &refTag),
+			rej:       NewMessageRejectError("", RejectReasonRequiredTagMissing, &refTag),
 			msgType:   "3",
 			reasonTag: tagSessionRejectReason,
 		},
 		{
 			name:      "business reject, empty text",
-			rej:       NewBusinessMessageRejectError("", rejectReasonUnsupportedMessageType, nil),
+			rej:       NewBusinessMessageRejectError("", RejectReasonUnsupportedMessageType, nil),
 			msgType:   "j",
 			reasonTag: tagBusinessRejectReason,
 		},
 		{
 			name:      "session reject, text with ref tag",
-			rej:       NewMessageRejectError("bad value", rejectReasonValueIsIncorrect, &refTag),
+			rej:       NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, &refTag),
 			msgType:   "3",
 			reasonTag: tagSessionRejectReason,
 			wantText:  "bad value",
 		},
 		{
 			name:      "session reject, text without ref tag",
-			rej:       NewMessageRejectError("bad value", rejectReasonValueIsIncorrect, nil),
+			rej:       NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, nil),
 			msgType:   "3",
 			reasonTag: tagSessionRejectReason,
 			wantText:  "bad value",
@@ -569,22 +569,22 @@ func (s *InSessionTestSuite) TestDoRejectTextFIX40() {
 	}{
 		{
 			name:     "text with ref tag",
-			rej:      NewMessageRejectError("bad value", rejectReasonValueIsIncorrect, &refTag),
+			rej:      NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, &refTag),
 			wantText: "bad value (122)",
 		},
 		{
 			name:     "empty text with ref tag",
-			rej:      NewMessageRejectError("", rejectReasonValueIsIncorrect, &refTag),
+			rej:      NewMessageRejectError("", RejectReasonValueIsIncorrect, &refTag),
 			wantText: "RefTagID 122",
 		},
 		{
 			name:     "text without ref tag",
-			rej:      NewMessageRejectError("bad value", rejectReasonValueIsIncorrect, nil),
+			rej:      NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, nil),
 			wantText: "bad value",
 		},
 		{
 			name: "empty text without ref tag",
-			rej:  NewMessageRejectError("", rejectReasonValueIsIncorrect, nil),
+			rej:  NewMessageRejectError("", RejectReasonValueIsIncorrect, nil),
 		},
 	}
 
