@@ -793,7 +793,7 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 			switch {
 			default:
 				reply.Body.SetField(tagSessionRejectReason, FIXInt(rej.RejectReason()))
-			case rej.RejectReason() > rejectReasonInvalidMsgType && s.sessionID.BeginString == BeginStringFIX42:
+			case rej.RejectReason() > RejectReasonInvalidMsgType && s.sessionID.BeginString == BeginStringFIX42:
 				// Fix42 knows up to invalid msg type.
 			}
 
@@ -801,7 +801,10 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 				reply.Body.SetField(tagRefTagID, FIXInt(*refTagID))
 			}
 		}
-		reply.Body.SetField(tagText, FIXString(rej.Error()))
+
+		if len(rej.Error()) > 0 {
+			reply.Body.SetField(tagText, FIXString(rej.Error()))
+		}
 
 		var msgType FIXString
 		if err := msg.Header.GetField(tagMsgType, &msgType); err == nil {
@@ -811,8 +814,12 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 		reply.Header.SetField(tagMsgType, FIXString("3"))
 
 		if refTagID := rej.RefTagID(); refTagID != nil {
-			reply.Body.SetField(tagText, FIXString(fmt.Sprintf("%s (%d)", rej.Error(), *refTagID)))
-		} else {
+			if len(rej.Error()) > 0 {
+				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("%s (%d)", rej.Error(), *refTagID)))
+			} else {
+				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("RefTagID %d", *refTagID)))
+			}
+		} else if len(rej.Error()) > 0 {
 			reply.Body.SetField(tagText, FIXString(rej.Error()))
 		}
 	}

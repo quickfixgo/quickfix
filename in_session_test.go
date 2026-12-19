@@ -489,3 +489,114 @@ func (s *InSessionTestSuite) TestFIXMsgInTargetTooLowPossDup() {
 	s.State(inSession{})
 	s.NextTargetMsgSeqNum(2)
 }
+
+// rejectAndCapture runs doReject and returns the reply sent to the app.
+// Admin replies (3) go through ToAdmin; business replies (j) go through ToApp.
+func (s *InSessionTestSuite) rejectAndCapture(beginString string, rej MessageRejectError) *Message {
+	s.session.sessionID.BeginString = beginString
+	s.MockApp.On("ToAdmin")
+	s.MockApp.On("ToApp").Return(nil)
+	s.MockApp.lastToAdmin, s.MockApp.lastToApp = nil, nil
+	s.Require().NoError(s.session.doReject(s.NewOrderSingle(), rej))
+	if s.MockApp.lastToApp != nil {
+		s.LastToAppMessageSent()
+		return s.MockApp.lastToApp
+	}
+	s.LastToAdminMessageSent()
+	return s.MockApp.lastToAdmin
+}
+
+func (s *InSessionTestSuite) TestDoRejectTextFIX44() {
+	// FIX 4.2+: tag 58 is set only for non-empty error text, on both session (3) and business (j) rejects.
+	refTag := tagOrigSendingTime
+	testCases := []struct {
+		name      string
+		rej       MessageRejectError
+		msgType   string
+		reasonTag Tag
+		wantText  string // "" means tag 58 must be absent
+	}{
+		{
+			name:      "session reject, empty text, with ref tag",
+			rej:       NewMessageRejectError("", RejectReasonRequiredTagMissing, &refTag),
+			msgType:   "3",
+			reasonTag: tagSessionRejectReason,
+		},
+		{
+			name:      "business reject, empty text",
+			rej:       NewBusinessMessageRejectError("", RejectReasonUnsupportedMessageType, nil),
+			msgType:   "j",
+			reasonTag: tagBusinessRejectReason,
+		},
+		{
+			name:      "session reject, text with ref tag",
+			rej:       NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, &refTag),
+			msgType:   "3",
+			reasonTag: tagSessionRejectReason,
+			wantText:  "bad value",
+		},
+		{
+			name:      "session reject, text without ref tag",
+			rej:       NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, nil),
+			msgType:   "3",
+			reasonTag: tagSessionRejectReason,
+			wantText:  "bad value",
+		},
+	}
+
+	for _, tc := range testCases {
+		s.Run(tc.name, func() {
+			reply := s.rejectAndCapture(BeginStringFIX44, tc.rej)
+			s.MessageType(tc.msgType, reply)
+			s.True(reply.Body.Has(tc.reasonTag))
+			if tc.wantText == "" {
+				s.False(reply.Body.Has(tagText))
+			} else {
+				s.FieldEquals(tagText, tc.wantText, reply.Body)
+			}
+		})
+	}
+}
+
+func (s *InSessionTestSuite) TestDoRejectTextFIX40() {
+	// FIX 4.0/4.1: Text field is a combination of error text (if non-empty) and ref tag (if non-nil).
+	//   Field is not present if both are nil/empty.
+	refTag := tagOrigSendingTime // 122
+	testCases := []struct {
+		name     string
+		rej      MessageRejectError
+		wantText string // "" means tag 58 must be absent
+	}{
+		{
+			name:     "text with ref tag",
+			rej:      NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, &refTag),
+			wantText: "bad value (122)",
+		},
+		{
+			name:     "empty text with ref tag",
+			rej:      NewMessageRejectError("", RejectReasonValueIsIncorrect, &refTag),
+			wantText: "RefTagID 122",
+		},
+		{
+			name:     "text without ref tag",
+			rej:      NewMessageRejectError("bad value", RejectReasonValueIsIncorrect, nil),
+			wantText: "bad value",
+		},
+		{
+			name: "empty text without ref tag",
+			rej:  NewMessageRejectError("", RejectReasonValueIsIncorrect, nil),
+		},
+	}
+
+	for _, tc := range testCases {
+		s.Run(tc.name, func() {
+			reply := s.rejectAndCapture(BeginStringFIX40, tc.rej)
+			s.MessageType("3", reply)
+			if tc.wantText == "" {
+				s.False(reply.Body.Has(tagText))
+			} else {
+				s.FieldEquals(tagText, tc.wantText, reply.Body)
+			}
+		})
+	}
+}
