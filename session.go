@@ -779,9 +779,9 @@ func (s *session) drainMessageIn() {
 
 func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 	reply := msg.reverseRoute()
+	rejErr := rej.Error()
 
 	if s.sessionID.BeginString >= BeginStringFIX42 {
-
 		if rej.IsBusinessReject() {
 			reply.Header.SetField(tagMsgType, FIXString("j"))
 			reply.Body.SetField(tagBusinessRejectReason, FIXInt(rej.RejectReason()))
@@ -802,8 +802,8 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 			}
 		}
 
-		if len(rej.Error()) > 0 {
-			reply.Body.SetField(tagText, FIXString(rej.Error()))
+		if len(rejErr) > 0 {
+			reply.Body.SetField(tagText, FIXString(rejErr))
 		}
 
 		var msgType FIXString
@@ -814,13 +814,13 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 		reply.Header.SetField(tagMsgType, FIXString("3"))
 
 		if refTagID := rej.RefTagID(); refTagID != nil {
-			if len(rej.Error()) > 0 {
-				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("%s (%d)", rej.Error(), *refTagID)))
+			if len(rejErr) > 0 {
+				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("%s (%d)", rejErr, *refTagID)))
 			} else {
 				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("RefTagID %d", *refTagID)))
 			}
-		} else if len(rej.Error()) > 0 {
-			reply.Body.SetField(tagText, FIXString(rej.Error()))
+		} else if len(rejErr) > 0 {
+			reply.Body.SetField(tagText, FIXString(rejErr))
 		}
 	}
 
@@ -829,7 +829,10 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 		reply.Body.SetField(tagRefSeqNum, seqNum)
 	}
 
-	s.log.OnEventf("Message Rejected: %v", rej.Error())
+	if len(rejErr) == 0 {
+		rejErr = "[no reason provided]"
+	}
+	s.log.OnEventf("Message Rejected: %v", rejErr)
 	return s.sendInReplyTo(reply, msg)
 }
 
