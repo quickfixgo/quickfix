@@ -319,7 +319,7 @@ func (state inSession) processReject(session *session, msg *Message, rej Message
 	}
 
 	switch rej.RejectReason() {
-	case rejectReasonCompIDProblem, rejectReasonSendingTimeAccuracyProblem:
+	case RejectReasonCompIDProblem, RejectReasonSendingTimeAccuracyProblem:
 		if err := session.doReject(msg, rej); err != nil {
 			return handleStateError(session, err)
 		}

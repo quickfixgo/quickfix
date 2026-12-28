@@ -209,7 +209,7 @@ func tcInvalidTagNumberHeader() validateTest {
 		TestName:             "Invalid Tag Number Header",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidTagNumber,
+		ExpectedRejectReason: RejectReasonInvalidTagNumber,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -227,7 +227,7 @@ func tcInvalidTagNumberHeaderFixT() validateTest {
 		TestName:             "Invalid Tag Number Header FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidTagNumber,
+		ExpectedRejectReason: RejectReasonInvalidTagNumber,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -244,7 +244,7 @@ func tcInvalidTagNumberBody() validateTest {
 		TestName:             "Invalid Tag Number Body",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidTagNumber,
+		ExpectedRejectReason: RejectReasonInvalidTagNumber,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -262,7 +262,7 @@ func tcInvalidTagNumberBodyFixT() validateTest {
 		TestName:             "Invalid Tag Number Body FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidTagNumber,
+		ExpectedRejectReason: RejectReasonInvalidTagNumber,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -279,7 +279,7 @@ func tcInvalidTagNumberTrailer() validateTest {
 		TestName:             "Invalid Tag Number Trailer",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidTagNumber,
+		ExpectedRejectReason: RejectReasonInvalidTagNumber,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -297,7 +297,7 @@ func tcInvalidTagNumberTrailerFixT() validateTest {
 		TestName:             "Invalid Tag Number Trailer FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidTagNumber,
+		ExpectedRejectReason: RejectReasonInvalidTagNumber,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -314,7 +314,7 @@ func tcTagNotDefinedForMessage() validateTest {
 		TestName:             "Tag Not Defined For Message",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagNotDefinedForThisMessageType,
+		ExpectedRejectReason: RejectReasonTagNotDefinedForThisMessageType,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -332,7 +332,7 @@ func tcTagNotDefinedForMessageFixT() validateTest {
 		TestName:             "Tag Not Defined For Message FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagNotDefinedForThisMessageType,
+		ExpectedRejectReason: RejectReasonTagNotDefinedForThisMessageType,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -395,7 +395,7 @@ func tcFieldNotFoundBody() validateTest {
 		TestName:             "FieldNotFoundBody",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonRequiredTagMissing,
+		ExpectedRejectReason: RejectReasonRequiredTagMissing,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -429,7 +429,7 @@ func tcFieldNotFoundBodyFixT() validateTest {
 		TestName:             "FieldNotFoundBody FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonRequiredTagMissing,
+		ExpectedRejectReason: RejectReasonRequiredTagMissing,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -461,7 +461,7 @@ func tcFieldNotFoundHeader() validateTest {
 		TestName:             "FieldNotFoundHeader",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonRequiredTagMissing,
+		ExpectedRejectReason: RejectReasonRequiredTagMissing,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -494,7 +494,7 @@ func tcFieldNotFoundHeaderFixT() validateTest {
 		TestName:             "FieldNotFoundHeader FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonRequiredTagMissing,
+		ExpectedRejectReason: RejectReasonRequiredTagMissing,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -512,7 +512,7 @@ func tcTagSpecifiedWithoutAValue() validateTest {
 		TestName:             "Tag SpecifiedWithoutAValue",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedWithoutAValue,
+		ExpectedRejectReason: RejectReasonTagSpecifiedWithoutAValue,
 		ExpectedRefTagID:     &bogusTag,
 	}
 }
@@ -533,7 +533,7 @@ func tcTagSpecifiedWithoutAValueValidateHasValues() validateTest {
 		TestName:             "Tag SpecifiedWithoutAValue",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedWithoutAValue,
+		ExpectedRejectReason: RejectReasonTagSpecifiedWithoutAValue,
 		ExpectedRefTagID:     &bogusTag,
 	}
 }
@@ -553,7 +553,7 @@ func tcTagSpecifiedWithoutAValueValidateHasValuesNoDataDictionary() validateTest
 		TestName:             "Tag SpecifiedWithoutAValue",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedWithoutAValue,
+		ExpectedRejectReason: RejectReasonTagSpecifiedWithoutAValue,
 		ExpectedRefTagID:     &bogusTag,
 	}
 }
@@ -572,7 +572,7 @@ func tcTagSpecifiedWithoutAValueFixT() validateTest {
 		TestName:             "Tag SpecifiedWithoutAValue FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedWithoutAValue,
+		ExpectedRejectReason: RejectReasonTagSpecifiedWithoutAValue,
 		ExpectedRefTagID:     &bogusTag,
 	}
 }
@@ -591,7 +591,7 @@ func tcTagSpecifiedWithoutAValueFixTValidateHasValues() validateTest {
 		TestName:             "Tag SpecifiedWithoutAValue FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedWithoutAValue,
+		ExpectedRejectReason: RejectReasonTagSpecifiedWithoutAValue,
 		ExpectedRefTagID:     &bogusTag,
 	}
 }
@@ -607,7 +607,7 @@ func tcInvalidMsgType() validateTest {
 		TestName:             "Invalid MsgType",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidMsgType,
+		ExpectedRejectReason: RejectReasonInvalidMsgType,
 	}
 }
 
@@ -623,7 +623,7 @@ func tcInvalidMsgTypeFixT() validateTest {
 		TestName:             "Invalid MsgType FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonInvalidMsgType,
+		ExpectedRejectReason: RejectReasonInvalidMsgType,
 	}
 }
 
@@ -640,7 +640,7 @@ func tcValueIsIncorrect() validateTest {
 		TestName:             "ValueIsIncorrect",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonValueIsIncorrect,
+		ExpectedRejectReason: RejectReasonValueIsIncorrect,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -659,7 +659,7 @@ func tcValueIsIncorrectFixT() validateTest {
 		TestName:             "ValueIsIncorrect FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonValueIsIncorrect,
+		ExpectedRejectReason: RejectReasonValueIsIncorrect,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -695,7 +695,7 @@ func tcMultiValueEnumInvalidComponent() validateTest {
 		TestName:             "Multi-value enum invalid component",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonValueIsIncorrect,
+		ExpectedRejectReason: RejectReasonValueIsIncorrect,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -712,7 +712,7 @@ func tcIncorrectDataFormatForValue() validateTest {
 		TestName:             "IncorrectDataFormatForValue",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonIncorrectDataFormatForValue,
+		ExpectedRejectReason: RejectReasonIncorrectDataFormatForValue,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -730,7 +730,7 @@ func tcIncorrectDataFormatForValueFixT() validateTest {
 		TestName:             "IncorrectDataFormatForValue FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonIncorrectDataFormatForValue,
+		ExpectedRejectReason: RejectReasonIncorrectDataFormatForValue,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -749,7 +749,7 @@ func tcTagSpecifiedOutOfRequiredOrderHeader() validateTest {
 		TestName:             "Tag specified out of required order in Header",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedOutOfRequiredOrder,
+		ExpectedRejectReason: RejectReasonTagSpecifiedOutOfRequiredOrder,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -769,7 +769,7 @@ func tcTagSpecifiedOutOfRequiredOrderHeaderFixT() validateTest {
 		TestName:             "Tag specified out of required order in Header FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedOutOfRequiredOrder,
+		ExpectedRejectReason: RejectReasonTagSpecifiedOutOfRequiredOrder,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -789,7 +789,7 @@ func tcTagSpecifiedOutOfRequiredOrderTrailer() validateTest {
 		TestName:             "Tag specified out of required order in Trailer",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedOutOfRequiredOrder,
+		ExpectedRejectReason: RejectReasonTagSpecifiedOutOfRequiredOrder,
 		ExpectedRefTagID:     &refTag,
 	}
 }
@@ -810,7 +810,7 @@ func tcTagSpecifiedOutOfRequiredOrderTrailerFixT() validateTest {
 		TestName:             "Tag specified out of required order in Trailer FIXT",
 		Validator:            validator,
 		MessageBytes:         msgBytes,
-		ExpectedRejectReason: rejectReasonTagSpecifiedOutOfRequiredOrder,
+		ExpectedRejectReason: RejectReasonTagSpecifiedOutOfRequiredOrder,
 		ExpectedRefTagID:     &refTag,
 	}
 }
@@ -950,7 +950,7 @@ func tcAllowUnknownMessageFieldsDisabled() validateTest {
 		Validator:            validator,
 		MessageBytes:         msgBytes,
 		DoNotExpectReject:    false,
-		ExpectedRejectReason: rejectReasonTagNotDefinedForThisMessageType,
+		ExpectedRejectReason: RejectReasonTagNotDefinedForThisMessageType,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -972,7 +972,7 @@ func tcAllowUnknownMessageFieldsDisabledFixT() validateTest {
 		Validator:            validator,
 		MessageBytes:         msgBytes,
 		DoNotExpectReject:    false,
-		ExpectedRejectReason: rejectReasonTagNotDefinedForThisMessageType,
+		ExpectedRejectReason: RejectReasonTagNotDefinedForThisMessageType,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -1148,7 +1148,7 @@ func tcTagAppearsMoreThanOnce() validateTest {
 		TestName:             "Tag appears more than once",
 		Validator:            validator,
 		MessageBytes:         []byte("8=FIX.4.09=10735=D34=249=TW52=20060102-15:04:0556=ISLD11=ID21=140=140=254=138=20055=INTC60=20060102-15:04:0510=234"),
-		ExpectedRejectReason: rejectReasonTagAppearsMoreThanOnce,
+		ExpectedRejectReason: RejectReasonTagAppearsMoreThanOnce,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -1163,7 +1163,7 @@ func tcTagAppearsMoreThanOnceFixT() validateTest {
 		TestName:             "Tag appears more than once FIXT",
 		Validator:            validator,
 		MessageBytes:         []byte("8=FIXT.1.19=10735=D34=249=TW52=20060102-15:04:0556=ISLD11=ID21=140=140=254=138=20055=INTC60=20060102-15:04:0510=234"),
-		ExpectedRejectReason: rejectReasonTagAppearsMoreThanOnce,
+		ExpectedRejectReason: RejectReasonTagAppearsMoreThanOnce,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -1176,7 +1176,7 @@ func tcFloatValidation() validateTest {
 		TestName:             "FloatValidation",
 		Validator:            validator,
 		MessageBytes:         []byte("8=FIX.4.29=10635=D34=249=TW52=20140329-22:38:4556=ISLD11=ID21=140=154=138=+200.0055=INTC60=20140329-22:38:4510=178"),
-		ExpectedRejectReason: rejectReasonIncorrectDataFormatForValue,
+		ExpectedRejectReason: RejectReasonIncorrectDataFormatForValue,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -1190,7 +1190,7 @@ func tcFloatValidationFixT() validateTest {
 		TestName:             "FloatValidation FIXT",
 		Validator:            validator,
 		MessageBytes:         []byte("8=FIXT.1.19=10635=D34=249=TW52=20140329-22:38:4556=ISLD11=ID21=140=154=138=+200.0055=INTC60=20140329-22:38:4510=178"),
-		ExpectedRejectReason: rejectReasonIncorrectDataFormatForValue,
+		ExpectedRejectReason: RejectReasonIncorrectDataFormatForValue,
 		ExpectedRefTagID:     &tag,
 	}
 }
@@ -1267,18 +1267,18 @@ func TestValidateVisitField(t *testing.T) {
 		{expectReject: true,
 			fieldDef:             groupFieldDef,
 			fields:               []TagValue{groupID3, repField1, repField2, repField1, repField2, field},
-			expectedRejectReason: rejectReasonIncorrectNumInGroupCountForRepeatingGroup,
+			expectedRejectReason: RejectReasonIncorrectNumInGroupCountForRepeatingGroup,
 		},
 		{expectReject: true,
 			fieldDef:             groupFieldDef,
 			fields:               []TagValue{groupID3, repField1, repField1, field},
-			expectedRejectReason: rejectReasonIncorrectNumInGroupCountForRepeatingGroup,
+			expectedRejectReason: RejectReasonIncorrectNumInGroupCountForRepeatingGroup,
 		},
 		// REJECT: group size declared < actual group size.
 		{expectReject: true,
 			fieldDef:             groupFieldDef,
 			fields:               []TagValue{groupID, repField1, repField2, repField1, repField2, field},
-			expectedRejectReason: rejectReasonIncorrectNumInGroupCountForRepeatingGroup,
+			expectedRejectReason: RejectReasonIncorrectNumInGroupCountForRepeatingGroup,
 		},
 	}
 

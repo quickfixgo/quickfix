@@ -779,9 +779,9 @@ func (s *session) drainMessageIn() {
 
 func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 	reply := msg.reverseRoute()
+	rejErr := rej.Error()
 
 	if s.sessionID.BeginString >= BeginStringFIX42 {
-
 		if rej.IsBusinessReject() {
 			reply.Header.SetField(tagMsgType, FIXString("j"))
 			reply.Body.SetField(tagBusinessRejectReason, FIXInt(rej.RejectReason()))
@@ -793,7 +793,7 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 			switch {
 			default:
 				reply.Body.SetField(tagSessionRejectReason, FIXInt(rej.RejectReason()))
-			case rej.RejectReason() > rejectReasonInvalidMsgType && s.sessionID.BeginString == BeginStringFIX42:
+			case rej.RejectReason() > RejectReasonInvalidMsgType && s.sessionID.BeginString == BeginStringFIX42:
 				// Fix42 knows up to invalid msg type.
 			}
 
@@ -801,7 +801,10 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 				reply.Body.SetField(tagRefTagID, FIXInt(*refTagID))
 			}
 		}
-		reply.Body.SetField(tagText, FIXString(rej.Error()))
+
+		if len(rejErr) > 0 {
+			reply.Body.SetField(tagText, FIXString(rejErr))
+		}
 
 		var msgType FIXString
 		if err := msg.Header.GetField(tagMsgType, &msgType); err == nil {
@@ -811,9 +814,13 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 		reply.Header.SetField(tagMsgType, FIXString("3"))
 
 		if refTagID := rej.RefTagID(); refTagID != nil {
-			reply.Body.SetField(tagText, FIXString(fmt.Sprintf("%s (%d)", rej.Error(), *refTagID)))
-		} else {
-			reply.Body.SetField(tagText, FIXString(rej.Error()))
+			if len(rejErr) > 0 {
+				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("%s (%d)", rejErr, *refTagID)))
+			} else {
+				reply.Body.SetField(tagText, FIXString(fmt.Sprintf("RefTagID %d", *refTagID)))
+			}
+		} else if len(rejErr) > 0 {
+			reply.Body.SetField(tagText, FIXString(rejErr))
 		}
 	}
 
@@ -822,7 +829,10 @@ func (s *session) doReject(msg *Message, rej MessageRejectError) error {
 		reply.Body.SetField(tagRefSeqNum, seqNum)
 	}
 
-	s.log.OnEventf("Message Rejected: %v", rej.Error())
+	if len(rejErr) == 0 {
+		rejErr = "[no reason provided]"
+	}
+	s.log.OnEventf("Message Rejected: %v", rejErr)
 	return s.sendInReplyTo(reply, msg)
 }
 
