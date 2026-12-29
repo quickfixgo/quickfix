@@ -32,6 +32,11 @@ func writeLoop(connection io.Writer, messageOut chan []byte, log Log) {
 
 func readLoop(parser *parser, msgIn chan fixIn, log Log) {
 	defer close(msgIn)
+	defer func() {
+		if r := recover(); r != nil {
+			log.OnEventf("Recovered from panic while reading a message: %v", r)
+		}
+	}()
 
 	for {
 		msg, err := parser.ReadMessage()
