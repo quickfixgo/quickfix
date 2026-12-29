@@ -113,6 +113,36 @@ func (s *MessageSuite) TestParseOutOfOrder() {
 	s.Nil(ParseMessage(s.msg, rawMsg))
 }
 
+func (s *MessageSuite) TestParseMessageTooFewHeaderFields() {
+	for _, rawMsg := range []string{
+		"8=FIX.4.4\x01",
+		"8=FIX.4.4\x019=5\x01",
+	} {
+		s.NotNil(ParseMessage(s.msg, bytes.NewBufferString(rawMsg)), rawMsg)
+	}
+}
+
+func (s *MessageSuite) TestParseMessageWithoutCheckSum() {
+	rawMsg := bytes.NewBufferString("8=FIX.4.4\x019=5\x0135=0\x01")
+
+	s.NotNil(ParseMessage(s.msg, rawMsg))
+}
+
+func (s *MessageSuite) TestParseMessageGroupWithoutCheckSum() {
+	dict, dictErr := datadictionary.Parse("spec/FIX44.xml")
+	s.Nil(dictErr)
+
+	for _, rawMsg := range []string{
+		// Ends after the group count.
+		"8=FIX.4.4\x019=11\x0135=W\x01268=1\x01",
+		// Ends inside the group.
+		"8=FIX.4.4\x019=17\x0135=W\x01268=1\x01269=0\x01",
+	} {
+		err := ParseMessageWithDataDictionary(s.msg, bytes.NewBufferString(rawMsg), dict, dict)
+		s.NotNil(err, rawMsg)
+	}
+}
+
 func (s *MessageSuite) TestParseGroup_BodyFieldAfterNestedGroup() {
 	dict, dictErr := datadictionary.Parse("spec/FIX44.xml")
 	s.Nil(dictErr)
