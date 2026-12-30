@@ -155,6 +155,7 @@ func (s *session) fillDefaultHeader(msg *Message, inReplyTo *Message) {
 	}
 }
 
+// shouldSendReset reads the message store, so sendMutex must be held by the caller.
 func (s *session) shouldSendReset() bool {
 	if s.sessionID.BeginString < BeginStringFIX41 {
 		return false
@@ -164,11 +165,38 @@ func (s *session) shouldSendReset() bool {
 		s.store.NextTargetMsgSeqNum() == 1 && s.store.NextSenderMsgSeqNum() == 1
 }
 
-func (s *session) sendLogon() error {
-	return s.sendLogonInReplyTo(s.shouldSendReset(), nil)
+// prepareStoreAndSendLogon refreshes and resets the message store as configured, then sends the logon request.
+// sendMutex is held throughout so that a concurrent send can neither use the store while it is being
+// reloaded nor take a sequence number between a reset and the logon.
+func (s *session) prepareStoreAndSendLogon() error {
+	s.sendMutex.Lock()
+	defer s.sendMutex.Unlock()
+
+	if s.RefreshOnLogon {
+		if err := s.store.Refresh(); err != nil {
+			return err
+		}
+	}
+
+	if s.ResetOnLogon {
+		if err := s.store.Reset(); err != nil {
+			return err
+		}
+	}
+
+	s.log.OnEvent("Sending logon request")
+	return s.sendLogonLocked(s.shouldSendReset(), nil)
 }
 
 func (s *session) sendLogonInReplyTo(setResetSeqNum bool, inReplyTo *Message) error {
+	s.sendMutex.Lock()
+	defer s.sendMutex.Unlock()
+
+	return s.sendLogonLocked(setResetSeqNum, inReplyTo)
+}
+
+// sendLogonLocked builds and sends a logon. sendMutex must be held by the caller.
+func (s *session) sendLogonLocked(setResetSeqNum bool, inReplyTo *Message) error {
 	logon := NewMessage()
 	logon.Header.SetField(tagMsgType, FIXString("A"))
 	logon.Header.SetField(tagBeginString, FIXString(s.sessionID.BeginString))
@@ -206,11 +234,7 @@ func (s *session) sendLogonInReplyTo(setResetSeqNum bool, inReplyTo *Message) er
 		}
 	}
 
-	if err := s.dropAndSendInReplyTo(logon, inReplyTo); err != nil {
-		return err
-	}
-
-	return nil
+	return s.dropAndSendLocked(logon, inReplyTo)
 }
 
 func (s *session) generateSequenceReset(beginSeqNo int, endSeqNo int, inReplyTo Message) (err error) {
@@ -338,6 +362,15 @@ func (s *session) dropAndReset() error {
 	return s.store.Reset()
 }
 
+// refreshStore reloads the message store. The store is cleared and repopulated in the process,
+// so sendMutex is held to keep concurrent sends from using the intermediate sequence numbers.
+func (s *session) refreshStore() error {
+	s.sendMutex.Lock()
+	defer s.sendMutex.Unlock()
+
+	return s.store.Refresh()
+}
+
 // dropAndSend will validate and persist the message, then drops the send queue and sends the message.
 func (s *session) dropAndSend(msg *Message) error {
 	return s.dropAndSendInReplyTo(msg, nil)
@@ -346,6 +379,11 @@ func (s *session) dropAndSendInReplyTo(msg *Message, inReplyTo *Message) error {
 	s.sendMutex.Lock()
 	defer s.sendMutex.Unlock()
 
+	return s.dropAndSendLocked(msg, inReplyTo)
+}
+
+// dropAndSendLocked is dropAndSendInReplyTo for callers that already hold sendMutex.
+func (s *session) dropAndSendLocked(msg *Message, inReplyTo *Message) error {
 	msgBytes, err := s.prepMessageForSend(msg, inReplyTo)
 	if err != nil {
 		return err
@@ -514,7 +552,7 @@ func (s *session) handleLogon(msg *Message) error {
 		resetStore = s.ResetOnLogon
 
 		if s.RefreshOnLogon {
-			if err := s.store.Refresh(); err != nil {
+			if err := s.refreshStore(); err != nil {
 				return err
 			}
 		}
@@ -537,30 +575,8 @@ func (s *session) handleLogon(msg *Message) error {
 		}
 	}
 
-	if resetStore {
-		if err := s.store.Reset(); err != nil {
-			return err
-		}
-	}
-
-	// Verify seq num too high but dont check against app implementation since we just did that.
-	// Don't need to double check.
-	if err := s.verifyIgnoreSeqNumTooHigh(msg); err != nil {
+	if err := s.resetStoreAndReplyToLogon(msg, resetStore, resetSeqNumFlag.Bool()); err != nil {
 		return err
-	}
-
-	if !s.InitiateLogon {
-		if !s.HeartBtIntOverride {
-			var heartBtInt FIXInt
-			if err := msg.Body.GetField(tagHeartBtInt, &heartBtInt); err == nil {
-				s.HeartBtInt = time.Duration(heartBtInt) * time.Second
-			}
-		}
-
-		s.log.OnEvent("Responding to logon request")
-		if err := s.sendLogonInReplyTo(resetSeqNumFlag.Bool(), msg); err != nil {
-			return err
-		}
 	}
 	s.sentReset = false
 
@@ -589,6 +605,40 @@ func (s *session) handleLogon(msg *Message) error {
 	}
 
 	return s.store.IncrNextTargetMsgSeqNum()
+}
+
+// resetStoreAndReplyToLogon resets the message store if requested, checks the received logon against it and,
+// for acceptors, sends the logon reply. sendMutex is held throughout so that a concurrent send cannot take a
+// sequence number between the reset and the reply.
+func (s *session) resetStoreAndReplyToLogon(msg *Message, resetStore bool, setResetSeqNum bool) error {
+	s.sendMutex.Lock()
+	defer s.sendMutex.Unlock()
+
+	if resetStore {
+		if err := s.store.Reset(); err != nil {
+			return err
+		}
+	}
+
+	// Verify seq num too high but dont check against app implementation since we just did that.
+	// Don't need to double check.
+	if err := s.verifyIgnoreSeqNumTooHigh(msg); err != nil {
+		return err
+	}
+
+	if s.InitiateLogon {
+		return nil
+	}
+
+	if !s.HeartBtIntOverride {
+		var heartBtInt FIXInt
+		if err := msg.Body.GetField(tagHeartBtInt, &heartBtInt); err == nil {
+			s.HeartBtInt = time.Duration(heartBtInt) * time.Second
+		}
+	}
+
+	s.log.OnEvent("Responding to logon request")
+	return s.sendLogonLocked(setResetSeqNum, msg)
 }
 
 func (s *session) initiateLogout(reason string) (err error) {

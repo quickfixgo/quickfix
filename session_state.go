@@ -43,22 +43,7 @@ func (sm *stateMachine) Connect(session *session) {
 		return
 	}
 
-	if session.RefreshOnLogon {
-		if err := session.store.Refresh(); err != nil {
-			session.logError(err)
-			return
-		}
-	}
-
-	if session.ResetOnLogon {
-		if err := session.store.Reset(); err != nil {
-			session.logError(err)
-			return
-		}
-	}
-
-	session.log.OnEvent("Sending logon request")
-	if err := session.sendLogon(); err != nil {
+	if err := session.prepareStoreAndSendLogon(); err != nil {
 		session.logError(err)
 		return
 	}

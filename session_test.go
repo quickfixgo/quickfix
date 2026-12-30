@@ -17,6 +17,7 @@ package quickfix
 
 import (
 	"bytes"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -740,6 +741,114 @@ func (s *SessionSuite) TestOnAdminConnectRefreshOnLogon() {
 		s.session.onAdmin(adminMsg)
 
 		s.MockStore.AssertExpectations(s.T())
+	}
+}
+
+// storeWindow is a MessageStore that attempts a send during its first Refresh or Reset,
+// and records whether that send reached the store before the operation finished.
+type storeWindow struct {
+	MessageStore
+	send        func() error
+	used        bool
+	active      atomic.Bool
+	interleaved chan struct{}
+	done        chan struct{}
+	sent        chan error
+	overlapped  bool
+}
+
+func (w *storeWindow) during(op func() error) error {
+	if w.used {
+		return op()
+	}
+	w.used = true
+
+	w.active.Store(true)
+	go func() { w.sent <- w.send() }()
+
+	select {
+	case <-w.interleaved:
+		w.overlapped = true
+	case <-time.After(100 * time.Millisecond):
+	}
+	w.active.Store(false)
+
+	defer close(w.done)
+	return op()
+}
+
+func (w *storeWindow) Refresh() error { return w.during(func() error { return nil }) }
+func (w *storeWindow) Reset() error   { return w.during(w.MessageStore.Reset) }
+
+func (w *storeWindow) NextSenderMsgSeqNum() int {
+	if w.active.Load() {
+		w.interleaved <- struct{}{}
+		<-w.done
+	}
+	return w.MessageStore.NextSenderMsgSeqNum()
+}
+
+// slowLog pauses on every event, giving a waiting send the chance to run if sendMutex is free.
+type slowLog struct{ nullLog }
+
+func (slowLog) OnEvent(string) { time.Sleep(20 * time.Millisecond) }
+
+func (s *SessionSuite) TestSendDoesNotInterleaveWithStoreRefreshOrReset() {
+	var tests = []struct {
+		name           string
+		initiator      bool
+		refresh, reset bool
+	}{
+		{"initiator refresh", true, true, false},
+		{"initiator reset", true, false, true},
+		{"acceptor refresh", false, true, false},
+		{"acceptor reset", false, false, true},
+	}
+
+	for _, test := range tests {
+		s.Run(test.name, func() {
+			s.SetupTest()
+			s.session.InitiateLogon = test.initiator
+			s.session.RefreshOnLogon = test.refresh
+			s.session.ResetOnLogon = test.reset
+
+			s.MockApp.On("ToApp").Return(nil)
+			s.MockApp.On("ToAdmin")
+			s.MockApp.On("FromAdmin").Return(nil)
+			s.MockApp.On("OnLogon")
+
+			order := new(MessageFactory).NewOrderSingle()
+			window := &storeWindow{
+				MessageStore: s.session.store,
+				send:         func() error { return s.session.queueForSend(order) },
+				interleaved:  make(chan struct{}),
+				done:         make(chan struct{}),
+				sent:         make(chan error, 1),
+			}
+			s.session.store = window
+			s.session.log = slowLog{}
+
+			if test.initiator {
+				s.session.onAdmin(connect{messageOut: s.Receiver.sendChannel})
+			} else {
+				s.session.State = logonState{}
+				logon := s.Logon()
+				logon.Body.SetField(tagHeartBtInt, FIXInt(32))
+				s.fixMsgIn(s.session, logon)
+			}
+
+			select {
+			case err := <-window.sent:
+				s.NoError(err)
+			case <-time.After(5 * time.Second):
+				s.FailNow("no send was attempted during the store operation, or it never completed")
+			}
+			s.False(window.overlapped, "a send used the store while it was being refreshed or reset")
+			if test.reset {
+				s.FieldEquals(tagMsgSeqNum, 1, s.MockApp.lastToAdmin.Header)
+				s.FieldEquals(tagMsgSeqNum, 2, order.Header)
+			}
+		})
 	}
 }
 
